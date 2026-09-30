@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from impressora import gerar_codigo_epl2, imprimir_etiqueta_epl2
 
 # Cria as tabelas no banco de dados automaticamente no startup
-Base.metadata.create_all(bind=engine)
+database.Base.metadata.create_all(bind=database.engine)
 
 app = FastAPI(title="Sistema de Etiquetas Cafeteria")
 
