@@ -16,6 +16,7 @@ from calculo_validade import calcular_validade
 from auth import hash_password, criar_token, verify_password, usuario_atual, exigir_cargo_admin
 from fastapi.middleware.cors import CORSMiddleware
 from impressora import gerar_codigo_epl2, imprimir_etiqueta_epl2
+import database
 
 # Cria as tabelas no banco de dados automaticamente no startup
 Base.metadata.create_all(bind=database.engine)
