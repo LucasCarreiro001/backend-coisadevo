@@ -2,7 +2,7 @@ import os
 from fastapi import FastAPI, Depends, HTTPException, APIRouter, status
 from sqlalchemy.orm import Session
 from database import SessionLocal, engine, Base
-import models
+from models import Produtos, Usuarios, Etiquetas
 from typing import List, Optional
 from pydantic import BaseModel
 from schemas import (
@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from impressora import gerar_codigo_epl2, imprimir_etiqueta_epl2
 
 # Cria as tabelas no banco de dados automaticamente no startup
-Base.metadata.create_all(bind=database.engine)
+Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Sistema de Etiquetas Cafeteria")
 
