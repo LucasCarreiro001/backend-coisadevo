@@ -69,6 +69,25 @@ def login(
         "token_type": "bearer"
     }
 
+@app.post('/admin/create-user', response_model=UsuariosSchema)
+def criar_usuario_admin(
+    dados: CriarUsuarioSchema,
+    db: Session = Depends(get_db)
+):
+    if db.query(Usuarios).filter(Usuarios.email == dados.email).first():
+        raise HTTPException(status_code=400, detail="E-mail já cadastrado")
+
+    novo_usuario = Usuarios(
+        nome=dados.nome,
+        email=dados.email,
+        senha_hash=hash_password(dados.senha),
+        cargo=dados.cargo
+    )
+    db.add(novo_usuario)
+    db.commit()
+    db.refresh(novo_usuario)
+    return novo_usuario
+
 @app.post('/usuarios', response_model=UsuariosSchema)
 def criar_usuario(
     dados: CriarUsuarioSchema, 
