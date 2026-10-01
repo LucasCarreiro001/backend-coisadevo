@@ -32,7 +32,10 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password_truncated)
 
 def verify_password(password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(password, hashed_password)
+    # bcrypt has a 72-byte limit, so truncate if necessary
+    password_bytes = password.encode('utf-8')[:72]
+    password_truncated = password_bytes.decode('utf-8', errors='ignore')
+    return pwd_context.verify(password_truncated, hashed_password)
 
 def usuario_atual(token:str = Depends(OAuth2_scheme)):
     payload = verificar_token(token)
