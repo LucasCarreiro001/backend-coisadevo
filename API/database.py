@@ -3,8 +3,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, declarative_base
 
 # Obtém a URL do banco do Railway (PostgreSQL) ou usa SQLite localmente
-DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./database.db")
-
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip() or "sqlite:///./database.db"
 # Ajuste de compatibilidade para o SQLAlchemy caso a URL comece com "postgres://"
 if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
