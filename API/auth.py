@@ -1,14 +1,16 @@
-from passlib.context import CryptContext
+import os
 from datetime import datetime, timedelta
-from jose import JWTError, jwt
+import bcrypt
 from fastapi import Depends, HTTPException
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordBearer
+from jose import JWTError, jwt
 
 OAuth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
 
-SECRET_KEY = "Fbue1cahV/B68ZiCgJl4cxw1DWtq9np/mrbXxCA13MY="  
+SECRET_KEY = os.getenv("SECRET_KEY", "Fbue1cahV/B68ZiCgJl4cxw1DWtq9np/mrbXxCA13MY=")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 2160
+
 
 def criar_token(dados: dict):
     to_encode = dados.copy()
@@ -16,34 +18,44 @@ def criar_token(dados: dict):
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
+
 def verificar_token(token: str):
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         return payload
     except JWTError:
         return None
-     
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def _truncate_for_bcrypt(password: str) -> bytes:
-    # bcrypt only uses the first 72 bytes. Work on the raw bytes and never
-    # decode back to str, so the length can't grow after re-encoding.
-    return password.encode('utf-8')[:72]
 
+# Criptografia de senhas usando o pacote nativo 'bcrypt'
 def hash_password(password: str) -> str:
-    return pwd_context.hash(_truncate_for_bcrypt(password))
+    # Converte a senha para bytes e gera o hash
+    pwd_bytes = password.encode("utf-8")
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(pwd_bytes, salt)
+    return hashed.decode("utf-8")
+
 
 def verify_password(password: str, hashed_password: str) -> bool:
-    return pwd_context.verify(_truncate_for_bcrypt(password), hashed_password)
+    # Compara a senha digitada com o hash salvo no banco
+    pwd_bytes = password.encode("utf-8")
+    hashed_bytes = hashed_password.encode("utf-8")
+    return bcrypt.checkpw(pwd_bytes, hashed_bytes)
 
 
-def usuario_atual(token:str = Depends(OAuth2_scheme)):
+def usuario_atual(token: str = Depends(OAuth2_scheme)):
     payload = verificar_token(token)
     if payload is None:
-        raise HTTPException(status_code=401, detail= 'Token Invalido ou expirado')
+        raise HTTPException(
+            status_code=401, detail="Token inválido ou expirado"
+        )
     return payload
 
-def exigir_cargo_admin(usuario:dict = Depends(usuario_atual)):
-    if usuario.get('cargo') != 'admin':
-        raise HTTPException(status_code=403, detail='Acesso permitido somente a administradores')
+
+def exigir_cargo_admin(usuario: dict = Depends(usuario_atual)):
+    if usuario.get("cargo") != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Acesso permitido somente a administradores",
+        )
     return usuario
