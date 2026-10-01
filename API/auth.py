@@ -25,17 +25,17 @@ def verificar_token(token: str):
      
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
+def _truncate_for_bcrypt(password: str) -> bytes:
+    # bcrypt only uses the first 72 bytes. Work on the raw bytes and never
+    # decode back to str, so the length can't grow after re-encoding.
+    return password.encode('utf-8')[:72]
+
 def hash_password(password: str) -> str:
-    # bcrypt has a 72-byte limit, so truncate if necessary
-    password_bytes = password.encode('utf-8')[:72]
-    password_truncated = password_bytes.decode('utf-8', errors='ignore')
-    return pwd_context.hash(password_truncated)
+    return pwd_context.hash(_truncate_for_bcrypt(password))
 
 def verify_password(password: str, hashed_password: str) -> bool:
-    # bcrypt has a 72-byte limit, so truncate if necessary
-    password_bytes = password.encode('utf-8')[:72]
-    password_truncated = password_bytes.decode('utf-8', errors='ignore')
-    return pwd_context.verify(password_truncated, hashed_password)
+    return pwd_context.verify(_truncate_for_bcrypt(password), hashed_password)
+
 
 def usuario_atual(token:str = Depends(OAuth2_scheme)):
     payload = verificar_token(token)
