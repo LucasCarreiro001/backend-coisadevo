@@ -50,25 +50,14 @@ def listar_usuarios(db: Session = Depends(get_db), usuario: dict = Depends(exigi
     return db.query(Usuarios).all()
 
 @app.post("/login")
-def login(
-    form_data: OAuth2PasswordRequestForm = Depends(), 
-    db: Session = Depends(get_db)
-):
-    usuario = db.query(Usuarios).filter(Usuarios.email == form_data.username).first()
-    
-    if not usuario or not verify_password(form_data.password, usuario.senha_hash):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="E-mail ou senha incorretos",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+def login(dados: LoginSchema, db: Session = Depends(get_db)):
+    usuario = db.query(Usuarios).filter(Usuarios.email == dados.email).first()
 
-    access_token = criar_token(dados={"sub": usuario.email, "cargo": usuario.cargo})    
-    return {
-        "access_token": access_token, 
-        "token_type": "bearer"
-    }
+    if not usuario or not verificar_senha(dados.senha, usuario.senha_hash):
+        raise HTTPException(status_code=401, detail="Email ou senha incorretos")
 
+    token = criar_token({"user_id": usuario.id, "cargo": usuario.cargo})
+    return {"access_token": token, "token_type": "bearer"}
 @app.post('/admin/create-user', response_model=UsuariosSchema)
 def criar_usuario_admin(
     dados: CriarUsuarioSchema,
