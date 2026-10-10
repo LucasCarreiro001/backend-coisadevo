@@ -53,7 +53,7 @@ def listar_usuarios(db: Session = Depends(get_db), usuario: dict = Depends(exigi
 def login(dados: LoginSchema, db: Session = Depends(get_db)):
     usuario = db.query(Usuarios).filter(Usuarios.email == dados.email).first()
 
-    if not usuario or not verificar_senha(dados.senha, usuario.senha_hash):
+    if not usuario or not verify_password(dados.senha, usuario.senha_hash):
         raise HTTPException(status_code=401, detail="Email ou senha incorretos")
 
     token = criar_token({"user_id": usuario.id, "cargo": usuario.cargo})
