@@ -267,3 +267,30 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", 8000))
     uvicorn.run("main:app", host="0.0.0.0", port=port, reload=True)
+
+
+@app.get("/setup-inicial")
+def setup_inicial(chave: str):
+    chave_esperada = os.getenv("SETUP_KEY")
+    if not chave_esperada or chave != chave_esperada:
+        raise HTTPException(status_code=403, detail="Chave inválida")
+
+    Base.metadata.create_all(bind=engine)
+
+    db = SessionLocal()
+    try:
+        admin_existe = db.query(Usuarios).filter(Usuarios.email == "admin@coisadevo.com").first()
+        if not admin_existe:
+            novo_admin = Usuarios(
+                nome="Lucas",
+                email="admin@coisadevo.com",
+                senha_hash=hash_senha("TROQUE_ESSA_SENHA"),
+                cargo="admin"
+            )
+            db.add(novo_admin)
+            db.commit()
+            return {"status": "Tabelas criadas e admin criado com sucesso"}
+        else:
+            return {"status": "Tabelas já existiam, admin já existia"}
+    finally:
+        db.close()
