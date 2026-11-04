@@ -42,7 +42,7 @@ class Produtos(Base):
         ),
 
         CheckConstraint(
-            "categoria IN ('padaria', 'confeitaria', 'bebidas', 'comidas', 'sobremesas')",
+            "categoria IN ('padaria', 'confeitaria', 'bebidas', 'comidas', 'sobremesas', 'pizzaria', 'estoque')",
             name='check_categoria_valida'
         )
     )
