@@ -1,107 +1,329 @@
-Label Management System — Backend
+# Label Management System — Backend
 
-REST API for a label printing and traceability system built for a real coffee shop operation. It replaces handwritten expiration labels with standardized, automatically calculated, fully traceable ones.
+A REST API for a label printing and traceability system developed for a real coffee shop operation.
 
-Frontend repository: https://github.com/LucasCarreiro001/frontend-coisadevo
+It replaces handwritten expiration labels with standardized, automatically calculated, and fully traceable labels.
 
-The problem
+**Frontend Repository:** [frontend-coisadevo](https://github.com/LucasCarreiro001/frontend-coisadevo)
 
-Before this system, every prepared item (sauces, creams, fillings, doughs) was labeled by hand. Each employee wrote the product name, the date, and calculated the expiration date in their head. The result was inconsistent information, illegible handwriting, calculation mistakes, and no record of who prepared what.
+---
 
-What it does
-Authentication with JWT and two access levels (funcionario and admin)
-Product catalog organized by category (bakery, confectionery, drinks, food), with soft delete so label history is never lost
-Automatic expiration calculation based on per-product rules: duration in hours or days, counted from the exact handling time or until the end of the day
-Label generation with product name, who handled it, handling date/time, expiration, storage condition, and standard portion
-Thermal printing through ZPL on an Elgin L42 Pro
-Full history of every label generated, filterable by product and date range
-Impact in the store
-	Before	After
-Time to label	~15 s per label (handwritten)	~10 s for the whole batch, whether it is 1 or 20 labels
-Typos and invented information	Frequent	None
-Expiration date	Calculated by hand	Always correct, calculated by the system
-Legibility	Depended on handwriting	Standardized
-Tech stack
-Python 3.13, FastAPI
-SQLAlchemy ORM
-PostgreSQL in production (Railway), SQLite for local development
-JWT (python-jose) and bcrypt for password hashing
-ZPL for the thermal printer
-Architecture
-Browser (mobile or desktop)
-        │  HTTPS + JWT
-        ▼
-FastAPI  ──►  SQLAlchemy  ──►  PostgreSQL / SQLite
-   │
-   └──►  ZPL generator  ──►  Thermal printer (Elgin L42 Pro)
-Project structure
+## 📌 The Problem
+
+Before this system, every prepared item (sauces, creams, fillings, doughs, etc.) was labeled manually.
+
+Employees had to write down the product name, preparation date, and expiration date, calculating expiration times themselves.
+
+This resulted in:
+
+- Inconsistent information.
+- Illegible handwriting.
+- Expiration date calculation mistakes.
+- No record of who prepared each item.
+
+## 🚀 Features
+
+- **Authentication:** JWT authentication with two access levels (`funcionario` and `admin`).
+- **Product Catalog:** Products organized by category (bakery, confectionery, drinks, and food).
+- **Soft Delete:** Products can be deactivated without losing historical label records.
+- **Automatic Expiration Calculation:** Per-product rules based on hours or days, calculated from the exact handling time or until the end of the day.
+- **Label Generation:** Includes product name, responsible employee, handling date/time, expiration date, storage condition, and standard portion.
+- **Thermal Printing:** ZPL-based printing through an Elgin L42 Pro printer.
+- **Traceability:** Complete history of generated labels, filterable by product and date range.
+
+---
+
+## 📊 Business Impact
+
+The system was designed to solve an actual operational problem in the coffee shop.
+
+| Metric | Before | After |
+|---|---|---|
+| Time to label | ~15 seconds per label | ~10 seconds for the entire batch |
+| Typos and invented information | Frequent | None |
+| Expiration date | Calculated manually | Automatically calculated |
+| Legibility | Depended on handwriting | Standardized |
+
+**Key improvement:** Label generation takes approximately 10 seconds for an entire batch, whether it contains 1 or 20 labels.
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology | Purpose |
+|---|---|
+| Python 3.13 | Main programming language |
+| FastAPI | REST API framework |
+| SQLAlchemy ORM | Database interaction |
+| PostgreSQL | Production database (Railway) |
+| SQLite | Local development database |
+| JWT (python-jose) | Authentication |
+| bcrypt | Password hashing |
+| ZPL | Thermal printer communication |
+
+---
+
+## 🏗️ Architecture
+
+```text
+        Browser (Mobile or Desktop)
+                   │
+               HTTPS + JWT
+                   │
+                   ▼
+              FastAPI
+                   │
+                   ▼
+              SQLAlchemy
+                   │
+            ┌──────┴──────┐
+            ▼             ▼
+        PostgreSQL     SQLite
+        (Production)   (Local)
+
+                   │
+                   ▼
+              ZPL Generator
+                   │
+                   ▼
+          Thermal Printer
+             Elgin L42 Pro
+```
+
+---
+
+## 📁 Project Structure
+
+```text
 backend/
-├── main.py                # Routes and app setup (CORS, dependencies)
-├── database.py            # Engine and session; picks PostgreSQL or SQLite from DATABASE_URL
-├── models.py              # SQLAlchemy models: users, products, labels
-├── schemas.py             # Pydantic schemas (input and output are separate on purpose)
-├── auth.py                # Password hashing, JWT creation and verification, role checks
-├── calculo_validade.py    # Expiration calculation, isolated and unit-testable
-├── impressora.py          # ZPL generation and printer communication
-├── criar_tabelas.py       # Creates the tables
-└── criar_admin.py         # Creates the first admin user
-Data model
-usuarios: name, email (unique), password hash, role (funcionario | admin)
-produtos: name, category, expiration value and unit, expiration rule (padrao | fim_do_dia), storage condition, optional standard portion, active flag
-etiquetas: product, user, handling timestamp, calculated expiration, storage condition, quantity
+│
+├── main.py              # Routes and application setup (CORS, dependencies)
+├── database.py          # Engine and session configuration
+├── models.py            # SQLAlchemy models: users, products, labels
+├── schemas.py           # Pydantic input and output schemas
+├── auth.py              # Password hashing, JWT, and role verification
+├── calculo_validade.py  # Expiration calculation logic
+├── impressora.py        # ZPL generation and printer communication
+├── criar_tabelas.py     # Database table creation
+└── criar_admin.py       # Initial admin user creation
+```
 
-Business rules are enforced in the database with CHECK constraints (valid roles, categories, units, and storage conditions), not only in application code. Each label stores a snapshot of the storage condition at print time, so editing a product later never rewrites history.
+---
 
-Expiration rules
-Rule	Behavior
-padrao	Handling time + value, keeping the exact hour (e.g. 3 days from 15:00 expires at 15:00)
-fim_do_dia	Handling time + value, then moved to 23:59:59 of that day
-API overview
-Method	Route	Access	Description
-POST	/login	Public	Returns a JWT
-POST	/usuarios	Admin	Create a user
-GET	/usuarios	Admin	List users (password hash is never exposed)
-GET	/produtos	Authenticated	List active products
-GET	/produtos/buscar?nome=	Authenticated	Case-insensitive search by name
-GET	/produtos/categoria/{categoria}	Authenticated	List products in a category
-GET	/produtos/{id}/validade	Authenticated	Preview the calculated expiration
-POST	/produtos	Admin	Create a product
-PUT	/produtos/{id}	Admin	Edit a product
-DELETE	/produtos/{id}	Admin	Deactivate a product (soft delete)
-POST	/etiquetas/gerar	Authenticated	Generate and register a label
-GET	/etiquetas	Authenticated	History, filterable by produto_id, data_inicio, data_fim
+## 🗄️ Data Model
 
-Interactive documentation is available at /docs (Swagger UI).
+### `usuarios`
 
-Security
-Passwords hashed with bcrypt and never returned by the API
-JWT with expiration; the user id and role travel inside the token
-Role-based access control through FastAPI dependencies
-Separate Pydantic schemas for input and output, so sensitive fields never leak
-Generic error message on failed login, so valid emails cannot be discovered
-Secrets loaded from environment variables, never committed
-Running locally
-bash
-git clone <this-repo-url>
+| Field | Description |
+|---|---|
+| name | User's name |
+| email | Unique email address |
+| password | Hashed password |
+| role | Access level (`funcionario` or `admin`) |
+
+### `produtos`
+
+| Field | Description |
+|---|---|
+| name | Product name |
+| category | Product category |
+| expiration value | Expiration duration |
+| expiration unit | Hours or days |
+| expiration rule | `padrao` or `fim_do_dia` |
+| storage condition | Required storage condition |
+| standard portion | Optional standard portion |
+| active | Product activation status |
+
+### `etiquetas`
+
+| Field | Description |
+|---|---|
+| product | Associated product |
+| user | Employee responsible for handling |
+| handling timestamp | Exact handling date and time |
+| calculated expiration | Automatically calculated expiration |
+| storage condition | Storage condition at printing time |
+| quantity | Number of labels generated |
+
+### Database Integrity
+
+Business rules are enforced directly in the database through `CHECK` constraints, not only in application code.
+
+These constraints validate:
+
+- User roles.
+- Product categories.
+- Expiration units.
+- Storage conditions.
+
+Each label also stores a snapshot of the storage condition at printing time. This ensures that editing a product later does not modify historical records.
+
+---
+
+## ⏱️ Expiration Rules
+
+The system supports two expiration calculation methods:
+
+| Rule | Behavior |
+|---|---|
+| `padrao` | Adds the expiration duration to the exact handling time, preserving the hour. |
+| `fim_do_dia` | Adds the expiration duration and sets the final expiration time to 23:59:59 of that day. |
+
+**Example:**
+
+- `padrao`: A product handled at 15:00 with a 3-day expiration expires at 15:00 three days later.
+- `fim_do_dia`: The expiration is adjusted to 23:59:59 of the calculated expiration day.
+
+---
+
+## 🔌 API Overview
+
+### Authentication
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| POST | `/login` | Public | Returns a JWT |
+
+### Users
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| POST | `/usuarios` | Admin | Create a user |
+| GET | `/usuarios` | Admin | List users (password hashes are never exposed) |
+
+### Products
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| GET | `/produtos` | Authenticated | List active products |
+| GET | `/produtos/buscar?nome=` | Authenticated | Case-insensitive search by name |
+| GET | `/produtos/categoria/{categoria}` | Authenticated | List products by category |
+| GET | `/produtos/{id}/validade` | Authenticated | Preview calculated expiration |
+| POST | `/produtos` | Admin | Create a product |
+| PUT | `/produtos/{id}` | Admin | Edit a product |
+| DELETE | `/produtos/{id}` | Admin | Deactivate a product (soft delete) |
+
+### Labels
+
+| Method | Route | Access | Description |
+|---|---|---|---|
+| POST | `/etiquetas/gerar` | Authenticated | Generate and register a label |
+| GET | `/etiquetas` | Authenticated | Retrieve label history |
+
+**Label history filters:**
+
+- `produto_id`
+- `data_inicio`
+- `data_fim`
+
+### Interactive API Documentation
+
+The API provides interactive documentation through Swagger UI:
+
+- `/docs` — Swagger UI
+
+---
+
+## 🔐 Security
+
+Security measures implemented in the API:
+
+- **Password Hashing:** Passwords are hashed using bcrypt and are never returned by the API.
+- **JWT Authentication:** Tokens include expiration, user ID, and access role.
+- **Role-Based Access Control:** FastAPI dependencies enforce permissions based on user roles.
+- **Data Protection:** Separate Pydantic schemas for input and output prevent sensitive fields from being exposed.
+- **Login Protection:** Generic error messages prevent attackers from discovering valid email addresses.
+- **Environment Variables:** Secrets are loaded from environment variables and never committed to the repository.
+
+---
+
+## ⚙️ Running Locally
+
+### 1. Clone the repository
+
+```bash
+git clone <YOUR_BACKEND_REPOSITORY_URL>
 cd backend
+```
+
+### 2. Create a virtual environment
+
+```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+```
+
+Activate it:
+
+**Linux / macOS:**
+
+```bash
+source .venv/bin/activate
+```
+
+**Windows:**
+
+```bash
+.venv\Scripts\activate
+```
+
+### 3. Install dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-Create a .env file:
+### 4. Configure environment variables
 
+Create a `.env` file in the project root:
+
+```env
 SECRET_KEY=your-long-random-secret
-# DATABASE_URL is optional: without it the app uses a local SQLite file
 
-Create the tables and the first admin, then start the server:
+# DATABASE_URL is optional.
+# Without it, the application uses a local SQLite database.
+```
 
-bash
+### 5. Initialize the database
+
+Create the tables and the first admin user:
+
+```bash
 python criar_tabelas.py
 python criar_admin.py
+```
+
+### 6. Start the server
+
+```bash
 uvicorn main:app --reload
+```
 
-The API will be available at http://127.0.0.1:8000 and the docs at http://127.0.0.1:8000/docs.
+The API will be available at:
 
-Deployment
+- **API:** http://127.0.0.1:8000
+- **Documentation:** http://127.0.0.1:8000/docs
 
-The API is deployed on Railway with a managed PostgreSQL database. Set DATABASE_URL and SECRET_KEY as environment variables on the service. The postgres:// prefix is converted automatically for SQLAlchemy compatibility.
+---
+
+## ☁️ Deployment
+
+The API is deployed on **Railway**, using a managed PostgreSQL database.
+
+Production environment variables:
+
+| Variable | Description |
+|---|---|
+| `DATABASE_URL` | PostgreSQL connection string |
+| `SECRET_KEY` | Secret key used for JWT authentication |
+
+The application automatically converts the `postgres://` prefix to the format required for SQLAlchemy compatibility.
+
+---
+
+## 🎯 Project Purpose
+
+This project demonstrates the practical application of backend development to solve a real business problem.
+
+It combines API development, database modeling, authentication, business logic, data integrity, and hardware integration into a single operational system.
+
+**Built with Python, FastAPI, and PostgreSQL.**
