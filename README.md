@@ -2,7 +2,7 @@ Label Management System — Backend
 
 REST API for a label printing and traceability system built for a real coffee shop operation. It replaces handwritten expiration labels with standardized, automatically calculated, fully traceable ones.
 
-Frontend repository: [link to frontend repo]
+Frontend repository: https://github.com/LucasCarreiro001/frontend-coisadevo
 
 The problem
 
