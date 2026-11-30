@@ -242,7 +242,7 @@ Security measures implemented in the API:
 ### 1. Clone the repository
 
 ```bash
-git clone <YOUR_BACKEND_REPOSITORY_URL>
+git clone https://github.com/LucasCarreiro001/backend-coisadevo
 cd backend
 ```
 
